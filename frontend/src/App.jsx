@@ -11,6 +11,7 @@ import Helpdesk from "./routes/Helpdesk";
 import Predict from "./routes/Predict";
 import PredictCrop from "./routes/PredictCrop";
 import Profile from "./routes/Profile";
+import NotFound from "./routes/NotFound";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Footer from "./components/Footer";
 
@@ -33,6 +34,7 @@ function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </div>
         <Footer />

@@ -4,7 +4,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { authService } from '../api/axiosConfig';
 import NavBar from '../components/Navbar';
-import Footer from '../components/Footer';
 
 export default function Profile() {
   const { user, logout } = useContext(AuthContext);
@@ -121,7 +120,6 @@ export default function Profile() {
           </Col>
         </Row>
       </Container>
-      <Footer />
     </>
   );
 }
