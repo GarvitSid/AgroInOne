@@ -1,17 +1,43 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import '../App.css';
 import { Container, Nav, Navbar, NavDropdown } from 'react-bootstrap';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import logo from '../images/logo.png';
 import { AuthContext } from '../context/AuthContext';
 import AuthModal from './AuthModal';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 function NavBar() {
-  const { user, logout } = useContext(AuthContext);
+  const { user, loading, logout } = useContext(AuthContext);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [pendingRedirect, setPendingRedirect] = useState(null);
 
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!loading && !user && location.state?.openLogin) {
+      const targetPath = location.state?.from?.pathname
+        ? `${location.state.from.pathname}${location.state.from.search || ''}`
+        : null;
+      setPendingRedirect(targetPath);
+      setShowAuthModal(true);
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [loading, user, location.pathname, location.state, navigate]);
+
+  const handleCloseModal = () => {
+    setShowAuthModal(false);
+    setPendingRedirect(null);
+  };
+
+  const handleAuthSuccess = () => {
+    if (pendingRedirect) {
+      const dest = pendingRedirect;
+      setPendingRedirect(null);
+      navigate(dest, { replace: true });
+    }
+  };
 
   return (
     <>
@@ -67,7 +93,7 @@ function NavBar() {
           </Container>
         </Navbar>
       </Container>
-      <AuthModal show={showAuthModal} onClose={() => setShowAuthModal(false)} onSuccess={() => {}} />
+      <AuthModal show={showAuthModal} onClose={handleCloseModal} onSuccess={handleAuthSuccess} />
     </>
   );
 }

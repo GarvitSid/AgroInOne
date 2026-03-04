@@ -20,10 +20,28 @@ export function AuthModal({ show, onClose, onSuccess }) {
   const [regPhone, setRegPhone] = useState('');
   const [regPassword, setRegPassword] = useState('');
 
-  // Clear errors when switching tabs
+  const resetForm = () => {
+    setTab('login');
+    setErrorMessage('');
+    setLoginEmail('');
+    setLoginPassword('');
+    setRegName('');
+    setRegEmail('');
+    setRegPhone('');
+    setRegPassword('');
+  };
+
+  const handleClose = () => {
+    resetForm();
+    if (onClose) onClose();
+  };
+
+  // Clear errors and passwords when switching tabs
   const handleTabSelect = (selectedTab) => {
     setTab(selectedTab);
     setErrorMessage('');
+    setLoginPassword('');
+    setRegPassword('');
   };
 
   // Password strength calculation
@@ -55,8 +73,9 @@ export function AuthModal({ show, onClose, onSuccess }) {
       const { data } = await authService.login(loginEmail.trim(), loginPassword);
       login(data.token, data.user);
       toast.success(`Welcome back, ${data.user.name || 'Farmer'}!`);
+      resetForm();
       if (onSuccess) onSuccess(data.user);
-      onClose();
+      if (onClose) onClose();
     } catch (err) {
       setErrorMessage(err.response?.data?.error || 'Invalid credentials. Please verify your email and password.');
     } finally {
@@ -93,8 +112,9 @@ export function AuthModal({ show, onClose, onSuccess }) {
       );
       login(data.token, data.user);
       toast.success('Registration successful! Welcome to AgroInOne.');
+      resetForm();
       if (onSuccess) onSuccess(data.user);
-      onClose();
+      if (onClose) onClose();
     } catch (err) {
       setErrorMessage(err.response?.data?.error || 'Registration failed. Please check your information.');
     } finally {
@@ -103,7 +123,7 @@ export function AuthModal({ show, onClose, onSuccess }) {
   };
 
   return (
-    <Modal show={show} onHide={onClose} centered backdrop="static" className="auth-modal">
+    <Modal show={show} onHide={handleClose} centered backdrop="static" className="auth-modal">
       <Modal.Header closeButton className="border-0 pb-0">
         <Modal.Title className="fw-bold fs-4">AgroInOne Account</Modal.Title>
       </Modal.Header>
