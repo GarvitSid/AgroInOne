@@ -157,14 +157,19 @@ def predict_crop():
         if area <= 0:
             return jsonify({'error': 'Area must be a positive number greater than 0.'}), 400
 
-        # 2. Check if soil & climate telemetry are provided (Stage 1 Recommender)
+        # 2. Check explicit manual crop override first so Stage 1 never shadows selected_crop
+        manual_crop = get_text('selected_crop', 'crop').title()
         has_soil_metrics = any(k in norm_data for k in ['n', 'nitrogen']) and \
                            any(k in norm_data for k in ['rainfall', 'rain'])
 
         recommended_crop = None
         confidence = None
+        is_manual_override = bool(manual_crop)
 
-        if has_soil_metrics:
+        if is_manual_override:
+            raw_crop = manual_crop
+            recommended_crop = manual_crop
+        elif has_soil_metrics:
             if crop_recommender is None:
                 return jsonify({'error': 'Crop recommender model not initialized on server'}), 500
 
@@ -197,11 +202,7 @@ def predict_crop():
             # Use recommended crop as target crop for Stage 2
             raw_crop = recommended_crop
         else:
-            # Fallback for manual crop selection (legacy compatibility)
-            raw_crop = get_text('selected_crop', 'crop').title()
-            if not raw_crop:
-                return jsonify({'error': 'Either soil/climate metrics or selected_crop must be provided.'}), 400
-            recommended_crop = raw_crop
+            return jsonify({'error': 'Either soil/climate metrics or selected_crop must be provided.'}), 400
 
         # 3. Canonical Crop Name Resolution for Stage 2
         forecaster_crop = CROP_CANONICAL_MAPPING.get(raw_crop, raw_crop)
@@ -249,6 +250,7 @@ def predict_crop():
 
         response_data = {
             'recommended_crop': recommended_crop,
+            'mode': 'manual_override' if is_manual_override else 'two_stage',
             'yield_tonnes_per_hectare': round(predicted_yield, 2),
             'production_tonnes': round(predicted_production, 2),
             'answer': round(predicted_yield, 2),       # Backward compatibility
@@ -258,7 +260,7 @@ def predict_crop():
         if confidence is not None:
             response_data['confidence'] = confidence
 
-        if has_soil_metrics:
+        if not is_manual_override and has_soil_metrics:
             response_data['input_metrics'] = {
                 'N': n,
                 'P': p,
@@ -267,6 +269,14 @@ def predict_crop():
                 'humidity': humidity,
                 'ph': ph,
                 'rainfall': rainfall,
+                'state': raw_state,
+                'district': raw_district,
+                'season': raw_season,
+                'year': year,
+                'area': area
+            }
+        else:
+            response_data['input_metrics'] = {
                 'state': raw_state,
                 'district': raw_district,
                 'season': raw_season,

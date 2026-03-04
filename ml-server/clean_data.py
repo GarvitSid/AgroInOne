@@ -43,11 +43,16 @@ def clean_agricultural_data():
     #    the LabelEncoder was trained on — preventing encode_safe() fallbacks.
     # -----------------------------------------------------------------------
     print("Exporting dropdown vocabulary for Node.js backend...")
+    districts_by_state = {
+        state: sorted(group['District'].unique().tolist())
+        for state, group in df.groupby('State')
+    }
     options = {
-        'state':    sorted(df['State'].unique().tolist()),
-        'district': sorted(df['District'].unique().tolist()),
-        'crop':     sorted(df['Crop'].unique().tolist()),
-        'season':   sorted(df['Season'].unique().tolist()),
+        'state':              sorted(df['State'].unique().tolist()),
+        'district':           sorted(df['District'].unique().tolist()),
+        'districts_by_state': districts_by_state,
+        'crop':               sorted(df['Crop'].unique().tolist()),
+        'season':             sorted(df['Season'].unique().tolist()),
     }
 
     backend_data_dir = os.path.join('..', 'backend', 'data')
