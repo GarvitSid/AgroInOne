@@ -36,12 +36,13 @@ async function runTests() {
   });
 
   // 2. Data Endpoints
-  await test('GET /api/schemes returns non-empty list of schemes', async () => {
+  await test('GET /api/schemes returns non-empty list of schemes with Eligibility_Criteria field', async () => {
     const res = await axios.get(`${BASE_URL}/schemes`);
     assert.strictEqual(res.status, 200);
     assert.ok(Array.isArray(res.data), 'Expected array of schemes');
     assert.ok(res.data.length > 0, 'Expected at least 1 scheme');
     assert.ok(res.data[0].Scheme_Name, 'Scheme must have Scheme_Name');
+    assert.strictEqual(typeof res.data[0].Eligibility_Criteria, 'string', 'Scheme must expose Eligibility_Criteria string');
   });
 
   await test('GET /api/schemes?state=punjab includes both Punjab and All India schemes', async () => {
@@ -62,12 +63,14 @@ async function runTests() {
   });
 
   // 3. ML Prediction Validation & Error Handling (L004 & L006)
-  await test('GET /api/predict/options returns vocabulary arrays', async () => {
+  await test('GET /api/predict/options returns vocabulary arrays and districts_by_state map', async () => {
     const res = await axios.get(`${BASE_URL}/predict/options`);
     assert.strictEqual(res.status, 200);
     assert.ok(Array.isArray(res.data.state), 'Expected state array');
     assert.ok(Array.isArray(res.data.crop), 'Expected crop array');
     assert.ok(res.data.state.length > 0);
+    assert.ok(res.data.districts_by_state && typeof res.data.districts_by_state === 'object', 'Expected districts_by_state map');
+    assert.ok(Array.isArray(res.data.districts_by_state.Punjab) && res.data.districts_by_state.Punjab.includes('Ludhiana'), 'Expected Ludhiana under Punjab');
   });
 
   await test('POST /api/predict/crop with 11-parameter payload executes two-stage pipeline and returns dual advisory', async () => {
@@ -169,6 +172,28 @@ async function runTests() {
     assert.strictEqual(res.data.recommended_crop, 'Wheat');
     assert.ok(typeof res.data.answer === 'number', 'Expected numeric yield answer');
     assert.ok(typeof res.data.production === 'number', 'Expected numeric production');
+  });
+
+  await test('POST /api/predict/crop with manual selected_crop AND soil telemetry bypasses Stage 1 (manual override)', async () => {
+    const res = await axios.post(`${BASE_URL}/predict/crop`, {
+      N: 90,
+      P: 42,
+      K: 43,
+      temperature: 20.88,
+      humidity: 82.0,
+      ph: 6.5,
+      rainfall: 202.94,
+      selected_state: 'Punjab',
+      selected_district: 'Ludhiana',
+      selected_crop: 'Wheat',
+      selected_season: 'Rabi',
+      crop_year: 2024,
+      area: 10
+    });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.data.recommended_crop, 'Wheat');
+    assert.strictEqual(res.data.mode, 'manual_override');
+    assert.strictEqual(res.data.confidence, undefined, 'Manual override should not include Stage 1 confidence');
   });
 
   await test('POST /api/predict/crop with unknown crop rejects with 400 Bad Request (L004 fix)', async () => {

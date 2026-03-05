@@ -47,6 +47,27 @@ const { supabase, seedSchemes, seedHelpdesk } = require('./db');
 const schemesData  = loadJsonArray('govt_schemes.json');
 const helpdeskData = loadJsonArray('helpdesk_data.json');
 
+function normalizeSchemeKeyPart(val) {
+  return String(val || '')
+    .replace(/&amp;/gi, '&')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+const schemesByKey = new Map();
+const schemesByName = new Map();
+for (const item of schemesData) {
+  const nameKey = normalizeSchemeKeyPart(item.Scheme_Name);
+  const stateKey = normalizeSchemeKeyPart(item.State);
+  if (nameKey && !schemesByKey.has(`${nameKey}||${stateKey}`)) {
+    schemesByKey.set(`${nameKey}||${stateKey}`, item);
+  }
+  if (nameKey && !schemesByName.has(nameKey)) {
+    schemesByName.set(nameKey, item);
+  }
+}
+
 async function bootDatabase(retries = 3, delay = 2000) {
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
@@ -88,13 +109,26 @@ app.get('/api/schemes', async (req, res) => {
   const { data, error } = await query;
   if (error) return res.status(500).json({ error: 'Database error' });
 
-  const formatted = data.map((r) => ({
-    Scheme_Name: r.scheme_name,
-    Description: r.description,
-    State: r.state,
-    Image: r.image_url,
-    Links: r.links,
-  }));
+  const formatted = data.map((r) => {
+    const nameKey = normalizeSchemeKeyPart(r.scheme_name);
+    const stateKey = normalizeSchemeKeyPart(r.state);
+    const jsonMatch =
+      schemesByKey.get(`${nameKey}||${stateKey}`) ||
+      schemesByName.get(nameKey);
+
+    return {
+      Scheme_Name: jsonMatch?.Scheme_Name || r.scheme_name,
+      Description: jsonMatch?.Description || r.description,
+      Eligibility_Criteria:
+        (r.eligibility_criteria && String(r.eligibility_criteria).trim()) ||
+        jsonMatch?.Eligibility_Criteria ||
+        jsonMatch?.Eligibilty_criteria ||
+        '',
+      State: jsonMatch?.State || r.state,
+      Image: r.image_url || jsonMatch?.Image || '',
+      Links: r.links || jsonMatch?.Links || '',
+    };
+  });
   res.json(formatted);
 });
 
@@ -117,6 +151,7 @@ app.get('/api/predict/options', (req, res) => {
   res.json({
     state: loadJson('state.json'),
     district: loadJson('district.json'),
+    districts_by_state: loadJson('districts_by_state.json'),
     crop: loadJson('crop.json'),
     season: loadJson('season.json'),
   });
