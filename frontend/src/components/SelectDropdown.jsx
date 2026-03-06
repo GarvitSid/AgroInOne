@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Container from 'react-bootstrap/Container';
 import Row from 'react-bootstrap/Row';
 import Col from 'react-bootstrap/Col';
+import Alert from 'react-bootstrap/Alert';
+import Spinner from 'react-bootstrap/Spinner';
 import TotalSchemeCard from "./TotalSchemeCard";
 import { schemesService } from '../api/axiosConfig';
 import './Selectstyle.css';
@@ -10,20 +12,23 @@ export default function SelectDropdown() {
   const [selectedState, setSelectedState] = useState('All India');
   const [schemes, setSchemes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let mounted = true;
 
     const loadSchemes = async () => {
       try {
+        setError('');
         const response = await schemesService.getAll();
         if (mounted) {
           setSchemes(Array.isArray(response.data) ? response.data : []);
         }
-      } catch (error) {
-        console.error('Failed to load schemes:', error);
+      } catch (err) {
+        console.error('Failed to load schemes:', err);
         if (mounted) {
           setSchemes([]);
+          setError('Unable to load government schemes right now. Please try again shortly.');
         }
       } finally {
         if (mounted) {
@@ -45,15 +50,31 @@ export default function SelectDropdown() {
     return Array.from(s).sort();
   }, [schemes]);
 
-  // Memoized filtered data based on selected state (always includes All India schemes)
+  // Memoized filtered & deduplicated data (always includes All India schemes, preferring state entry if repeated)
   const schemeData = useMemo(() => {
     const selected = (selectedState || '').trim().toLowerCase();
-    if (!selectedState || selected === 'all india') {
-      return schemes.filter((item) => (item.State || '').toLowerCase() === 'all india');
+    const stateMatches = [];
+    const nationalMatches = [];
+
+    for (const item of schemes) {
+      const stateStr = (item.State || '').trim().toLowerCase();
+      if (stateStr === 'all india') {
+        nationalMatches.push(item);
+      } else if (selected && selected !== 'all india' && stateStr === selected) {
+        stateMatches.push(item);
+      }
     }
-    return schemes.filter((item) => {
-      const stateStr = (item.State || '').toLowerCase();
-      return stateStr === selected || stateStr === 'all india';
+
+    const ordered = selected === 'all india' || !selected
+      ? nationalMatches
+      : [...stateMatches, ...nationalMatches];
+
+    const seenNames = new Set();
+    return ordered.filter((item) => {
+      const key = (item.Scheme_Name || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (!key || seenNames.has(key)) return false;
+      seenNames.add(key);
+      return true;
     });
   }, [schemes, selectedState]);
 
@@ -70,7 +91,9 @@ export default function SelectDropdown() {
               <Col md={7}>
                 <p className="text-uppercase text-muted fw-semibold mb-1 small">Government Schemes</p>
                 <h1 className="scheme-heading mb-2">Find schemes by state</h1>
-                <p className="text-muted mb-0">Quickly filter the official scheme list without the giant hero treatment.</p>
+                <p className="text-muted mb-0">
+                  Browse state and All-India agricultural support programs with eligibility details.
+                </p>
               </Col>
               <Col md={5}>
                 <select
@@ -78,6 +101,7 @@ export default function SelectDropdown() {
                   className="form-select py-3 select-heading"
                   value={selectedState}
                   disabled={loading}
+                  aria-label="Filter government schemes by state"
                 >
                   <option value="" disabled hidden>{loading ? 'Loading states...' : 'Select State'}</option>
                   {states.map((st) => (
@@ -89,7 +113,25 @@ export default function SelectDropdown() {
           </div>
         </Col>
       </Row>
-      <TotalSchemeCard state={selectedState} data={schemeData} />
+
+      {error && (
+        <Row className="justify-content-center mb-4">
+          <Col lg={8}>
+            <Alert variant="warning" className="border-0 shadow-sm rounded-3 mb-0">
+              {error}
+            </Alert>
+          </Col>
+        </Row>
+      )}
+
+      {loading ? (
+        <div className="text-center py-5">
+          <Spinner animation="border" variant="success" role="status" />
+          <p className="mt-3 text-muted">Loading government schemes...</p>
+        </div>
+      ) : (
+        <TotalSchemeCard state={selectedState} data={schemeData} />
+      )}
     </Container>
   );
 }

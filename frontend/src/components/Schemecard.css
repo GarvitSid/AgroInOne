@@ -15,3 +15,16 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.scheme-eligibility-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #16a34a;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  font-size: 0.85rem;
+  color: #334155;
+  white-space: pre-line;
+  max-height: 180px;
+  overflow-y: auto;
+}
