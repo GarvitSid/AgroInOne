@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import './pred.css';
 import Container from 'react-bootstrap/Container';
 import Row from 'react-bootstrap/Row';
@@ -70,6 +70,7 @@ export default function Predictcrop() {
   // Options vocabulary
   const [stateData, setStateData] = useState([]);
   const [districtData, setDistrictData] = useState([]);
+  const [districtsByState, setDistrictsByState] = useState({});
   const [cropData, setCropData] = useState([]);
   const [seasonData, setSeasonData] = useState([]);
   const [optionsLoading, setOptionsLoading] = useState(true);
@@ -87,6 +88,11 @@ export default function Predictcrop() {
         const asArray = (val) => (Array.isArray(val) ? val : Object.keys(val || {}));
         setStateData(asArray(options.state));
         setDistrictData(asArray(options.district));
+        setDistrictsByState(
+          options.districts_by_state && typeof options.districts_by_state === 'object'
+            ? options.districts_by_state
+            : {}
+        );
         setCropData(asArray(options.crop));
         setSeasonData(asArray(options.season));
       } catch (error) {
@@ -107,6 +113,26 @@ export default function Predictcrop() {
       mounted = false;
     };
   }, []);
+
+  const availableDistricts = useMemo(() => {
+    if (state && Array.isArray(districtsByState[state])) {
+      return districtsByState[state];
+    }
+    if (!state && Object.keys(districtsByState).length > 0) {
+      return [];
+    }
+    return districtData;
+  }, [state, districtsByState, districtData]);
+
+  const handleStateChange = (e) => {
+    const nextState = e.target.value;
+    setState(nextState);
+    setErrors((prev) => ({ ...prev, state: undefined, district: undefined }));
+    const validForState = districtsByState[nextState];
+    if (Array.isArray(validForState) && !validForState.includes(district)) {
+      setDistrict('');
+    }
+  };
 
   const handleFillSample = () => {
     // Fills balanced Punjab Alluvial Soil & Weather telemetry (ideal for Rice/Kharif)
@@ -172,11 +198,8 @@ export default function Predictcrop() {
       newErrors.area = 'Area must be a positive number greater than 0';
     }
 
-    // Determine if user is attempting two-stage agronomic prediction or legacy manual
-    const hasAnySoil = nitrogen !== '' || phosphorus !== '' || potassium !== '' || ph !== '';
-    const hasAnyClimate = temperature !== '' || humidity !== '' || rainfall !== '';
-
-    if (hasAnySoil || hasAnyClimate || !cropOverride) {
+    // Determine if user is attempting two-stage agronomic prediction or manual crop override
+    if (!cropOverride) {
       if (nitrogen === '') newErrors.nitrogen = 'Nitrogen (N) is required';
       else if (isNaN(nitrogen) || Number(nitrogen) < 0) newErrors.nitrogen = 'N must be non-negative';
 
@@ -197,8 +220,6 @@ export default function Predictcrop() {
 
       if (rainfall === '') newErrors.rainfall = 'Rainfall is required';
       else if (isNaN(rainfall) || Number(rainfall) < 0) newErrors.rainfall = 'Rainfall must be a non-negative number';
-    } else if (!cropOverride) {
-      newErrors.cropOverride = 'Select a crop or fill in soil & climate metrics for AI recommendation';
     }
 
     setErrors(newErrors);
@@ -219,7 +240,8 @@ export default function Predictcrop() {
       setLoading(true);
       setResultData(null);
       setLegacyAns('');
-      setIsManualOverride(Boolean(cropOverride));
+      const overrideSelected = Boolean(cropOverride);
+      setIsManualOverride(overrideSelected);
 
       const payload = {
         selected_state: state,
@@ -229,22 +251,22 @@ export default function Predictcrop() {
         area: Number(area),
       };
 
-      if (cropOverride) {
+      if (overrideSelected) {
         payload.selected_crop = cropOverride;
-      }
+      } else {
+        // Add agronomic telemetry only in Auto two-stage mode
+        if (nitrogen !== '' && phosphorus !== '' && potassium !== '' && ph !== '') {
+          payload.N = Number(nitrogen);
+          payload.P = Number(phosphorus);
+          payload.K = Number(potassium);
+          payload.ph = Number(ph);
+        }
 
-      // Add agronomic telemetry if provided
-      if (nitrogen !== '' && phosphorus !== '' && potassium !== '' && ph !== '') {
-        payload.N = Number(nitrogen);
-        payload.P = Number(phosphorus);
-        payload.K = Number(potassium);
-        payload.ph = Number(ph);
-      }
-
-      if (temperature !== '' && humidity !== '' && rainfall !== '') {
-        payload.temperature = Number(temperature);
-        payload.humidity = Number(humidity);
-        payload.rainfall = Number(rainfall);
+        if (temperature !== '' && humidity !== '' && rainfall !== '') {
+          payload.temperature = Number(temperature);
+          payload.humidity = Number(humidity);
+          payload.rainfall = Number(rainfall);
+        }
       }
 
       const response = await PredictCrop(payload);
@@ -280,6 +302,7 @@ export default function Predictcrop() {
     }
   };
 
+  const usedManualOverride = resultData?.mode ? resultData.mode === 'manual_override' : isManualOverride;
   const cropName = resultData?.recommended_crop || resultData?.prediction || cropOverride || 'Recommended Crop';
   const cropEmoji = CROP_EMOJIS[cropName] || '🌱';
   const confidencePercent = resultData?.confidence ? (resultData.confidence * 100).toFixed(1) : null;
@@ -324,7 +347,7 @@ export default function Predictcrop() {
                       className={`form-select ${errors.state ? 'is-invalid' : ''}`}
                       id="stateDropdown"
                       value={state}
-                      onChange={(e) => setState(e.target.value)}
+                      onChange={handleStateChange}
                       disabled={optionsLoading}
                     >
                       <option value="" disabled hidden>
@@ -343,13 +366,20 @@ export default function Predictcrop() {
                       className={`form-select ${errors.district ? 'is-invalid' : ''}`}
                       id="districtDropdown"
                       value={district}
-                      onChange={(e) => setDistrict(e.target.value)}
-                      disabled={optionsLoading}
+                      onChange={(e) => {
+                        setDistrict(e.target.value);
+                        setErrors((prev) => ({ ...prev, district: undefined }));
+                      }}
+                      disabled={optionsLoading || (!state && Object.keys(districtsByState).length > 0)}
                     >
                       <option value="" disabled hidden>
-                        {optionsLoading ? 'Loading Districts...' : 'Select District'}
+                        {optionsLoading
+                          ? 'Loading Districts...'
+                          : !state && Object.keys(districtsByState).length > 0
+                            ? 'Select State first'
+                            : 'Select District'}
                       </option>
-                      {districtData.map((element) => (
+                      {availableDistricts.map((element) => (
                         <option key={element} value={element}>{element}</option>
                       ))}
                     </select>
@@ -434,10 +464,15 @@ export default function Predictcrop() {
               </div>
 
               {/* SECTION 2: Soil Health Telemetry */}
-              <div className="diagnostic-section">
+              <div className="diagnostic-section" style={{ opacity: cropOverride ? 0.65 : 1 }}>
                 <div className="diagnostic-header">
                   <span className="step-badge soil">2</span>
                   <h3>Soil Health Telemetry (Chemistry Diagnostics)</h3>
+                  {cropOverride && (
+                    <Badge bg="warning" text="dark" className="ms-auto">
+                      Skipped in Manual Override
+                    </Badge>
+                  )}
                 </div>
                 <div className="row g-3">
                   <div className="col-md-3 form-group">
@@ -515,10 +550,15 @@ export default function Predictcrop() {
               </div>
 
               {/* SECTION 3: Climate & Weather Telemetry */}
-              <div className="diagnostic-section">
+              <div className="diagnostic-section" style={{ opacity: cropOverride ? 0.65 : 1 }}>
                 <div className="diagnostic-header">
                   <span className="step-badge climate">3</span>
                   <h3>Climate & Weather Telemetry</h3>
+                  {cropOverride && (
+                    <Badge bg="warning" text="dark" className="ms-auto">
+                      Skipped in Manual Override
+                    </Badge>
+                  )}
                 </div>
                 <div className="row g-3">
                   <div className="col-md-4 form-group">
@@ -613,9 +653,9 @@ export default function Predictcrop() {
                   </button>
                 </div>
 
-                {isManualOverride && (
+                {usedManualOverride && (
                   <div className="degradation-banner">
-                    <strong>ℹ️ Manual Crop Override Mode:</strong> The Stage 1 Recommender was bypassed because you selected a specific target crop. The Stage 2 Regressor estimated production specifically for <strong>{cropOverride}</strong>.
+                    <strong>ℹ️ Manual Crop Override Mode:</strong> The Stage 1 Recommender was bypassed because you selected a specific target crop. The Stage 2 Regressor estimated production specifically for <strong>{cropName}</strong>.
                   </div>
                 )}
 

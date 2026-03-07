@@ -4,9 +4,9 @@
 
 ## [Live Deployment](https://agroinone-main.onrender.com/)
 
-[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](file:///c:/My%20Codes/Antigravity/AgroInOne/docs/progress-tracker.md)
-[![Tests](https://img.shields.io/badge/tests-26%20passed%20%2F%200%20failed-brightgreen.svg)](file:///c:/My%20Codes/Antigravity/AgroInOne/backend/test_suite.js)
-[![Architecture](https://img.shields.io/badge/ML%20Pipeline-Two--Stage%20Chained%20AI-orange.svg)](file:///c:/My%20Codes/Antigravity/AgroInOne/docs/crop-ml.md)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)]
+[![Tests](https://img.shields.io/badge/tests-27%20passed%20%2F%200%20failed-brightgreen.svg)]
+[![Architecture](https://img.shields.io/badge/ML%20Pipeline-Two--Stage%20Chained%20AI-orange.svg)]
 ![Node.js](https://img.shields.io/badge/Node.js-Express%20v4.21-339933?logo=node.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Build-Vite%205.4-646CFF?logo=vite&logoColor=white)
