@@ -1,12 +1,13 @@
 {
   "name": "agroinone-backend",
-  "version": "0.5.0",
+  "version": "0.5.2",
   "private": true,
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "test": "node test_suite.js"
+    "test": "node test_suite.js",
+    "test:unit": "node --test unit_tests.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.89.0",
@@ -15,8 +16,9 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
-    "jsonwebtoken": "^9.0.0",
-    "ws": "^8.19.0"
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^8.3.1",
+    "jsonwebtoken": "^9.0.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.11"
