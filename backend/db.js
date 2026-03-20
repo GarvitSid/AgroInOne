@@ -1,7 +1,5 @@
 const { createClient } = require('@supabase/supabase-js');
-const WebSocket = require('ws');
 
-// Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_KEY;
 
@@ -12,7 +10,6 @@ if (!supabaseUrl || !supabaseKey) {
 
 const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: { persistSession: false },
-  realtime: { transport: WebSocket }
 });
 
 function normalizeSchemeText(str) {
@@ -27,8 +24,8 @@ function getEligibilityCriteria(item) {
   return String(item.Eligibility_Criteria || item.Eligibilty_criteria || '').trim();
 }
 
-async function seedSchemes(schemesData) {
-  const { data, error } = await supabase.from('schemes').select('id').limit(1);
+async function seedSchemes(schemesData, client = supabase) {
+  const { data, error } = await client.from('schemes').select('id').limit(1);
   if (error) throw new Error(`Failed checking schemes table: ${error.message}`);
 
   if (!data || data.length === 0) {
@@ -41,12 +38,12 @@ async function seedSchemes(schemesData) {
       links: item.Links || ''
     }));
 
-    const { error: insertError } = await supabase.from('schemes').insert(formatted);
+    const { error: insertError } = await client.from('schemes').insert(formatted);
     if (insertError) {
       if (insertError.code === '42703' || /eligibility_criteria/i.test(insertError.message || '')) {
         console.warn("Supabase 'schemes' table lacks 'eligibility_criteria' column; seeding without it and using JSON fallback.");
         const legacyFormatted = formatted.map(({ eligibility_criteria, ...rest }) => rest);
-        const { error: legacyErr } = await supabase.from('schemes').insert(legacyFormatted);
+        const { error: legacyErr } = await client.from('schemes').insert(legacyFormatted);
         if (legacyErr) throw new Error(`Failed seeding schemes: ${legacyErr.message}`);
       } else {
         throw new Error(`Failed seeding schemes: ${insertError.message}`);
@@ -56,7 +53,7 @@ async function seedSchemes(schemesData) {
   }
 
   // Backfill eligibility_criteria on existing rows if the column exists
-  const { data: existingRows, error: colErr } = await supabase
+  const { data: existingRows, error: colErr } = await client
     .from('schemes')
     .select('id, scheme_name, state, eligibility_criteria');
 
@@ -79,7 +76,7 @@ async function seedSchemes(schemesData) {
     const key = `${normalizeSchemeText(row.scheme_name)}||${normalizeSchemeText(row.state)}`;
     const criteria = lookup.get(key);
     if (!criteria) continue;
-    const { error: updateErr } = await supabase
+    const { error: updateErr } = await client
       .from('schemes')
       .update({ eligibility_criteria: criteria })
       .eq('id', row.id);
@@ -89,8 +86,8 @@ async function seedSchemes(schemesData) {
   }
 }
 
-async function seedHelpdesk(helpdeskData) {
-  const { data, error } = await supabase.from('helpdesk').select('id').limit(1);
+async function seedHelpdesk(helpdeskData, client = supabase) {
+  const { data, error } = await client.from('helpdesk').select('id').limit(1);
   if (error) throw new Error(`Failed checking helpdesk table: ${error.message}`);
   if (data && data.length > 0) return; // Already seeded
 
@@ -102,9 +99,8 @@ async function seedHelpdesk(helpdeskData) {
     links: item.links || '',
     state: item.state || ''
   }));
-  const { error: insertError } = await supabase.from('helpdesk').insert(formatted);
+  const { error: insertError } = await client.from('helpdesk').insert(formatted);
   if (insertError) throw new Error(`Failed seeding helpdesk: ${insertError.message}`);
 }
 
 module.exports = { supabase, seedSchemes, seedHelpdesk };
-

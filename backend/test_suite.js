@@ -1,5 +1,7 @@
+require('dotenv').config();
 const assert = require('assert');
 const axios = require('axios');
+const { createClient } = require('@supabase/supabase-js');
 
 const BASE_URL = process.env.TEST_API_URL || 'http://127.0.0.1:5000/api';
 const ML_URL = process.env.TEST_ML_URL || 'http://127.0.0.1:5001';
@@ -232,6 +234,7 @@ async function runTests() {
 
   // 4. Authentication & Security (L001 & L002)
   const testEmail = `test_user_${Date.now()}@example.com`;
+  try {
 
   await test('POST /api/auth/register creates new account and returns JWT', async () => {
     const res = await axios.post(`${BASE_URL}/auth/register`, {
@@ -407,6 +410,19 @@ async function runTests() {
       assert.ok(err.response.data?.expiredAt);
     }
   });
+
+  } finally {
+    if (process.env.SUPABASE_URL && process.env.SUPABASE_KEY) {
+      try {
+        const cleanupClient = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY, {
+          auth: { persistSession: false },
+        });
+        await cleanupClient.from('users').delete().eq('email', testEmail);
+      } catch (cleanupErr) {
+        console.warn('Warning: failed to clean up test user:', cleanupErr.message);
+      }
+    }
+  }
 
   // Summary
   console.log(`\n========================================`);
