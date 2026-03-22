@@ -32,8 +32,12 @@ export default function Footer() {
           </Col>
           <Col lg={3}>
             <h6 className="text-white mb-3">Contact & Support</h6>
-            <p className="mb-2">support@agroinone.com</p>
-            <p className="mb-0">Kisan Helpline: 1800-180-1551</p>
+            <p className="mb-2">Kisan Helpline: 1800-180-1551</p>
+            <p className="mb-0">
+              <a href="https://github.com/GarvitSid/AgroInOne" target="_blank" rel="noopener noreferrer">
+                GitHub Repository
+              </a>
+            </p>
           </Col>
         </Row>
         <hr className="border-secondary-subtle my-4" />

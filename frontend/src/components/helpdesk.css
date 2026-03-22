@@ -1,73 +1,62 @@
-.search {
-    background-color: #9bab9d;
-    padding: 4px;
-    border-radius: 5px;
-    width: 100%
-}
-
-
-/* .search-1 {
-    position: relative;
-    width: 100%
-} */
-
-.search-1 input {
-    height: 45px;
-    border: none;
-    width: 100%;
-    padding-left: 34px;
-    padding-right: 10px;
-}
-
-.search-1 input:focus {
-    border-color: none;
-    box-shadow: none;
-    outline: none
-}
-
-.search-1 i {
-    position: absolute;
-    top: 12px;
-    left: 5px;
-    font-size: 24px;
-    color: #eee
-}
-
-::placeholder {
-    color: #eee;
-    opacity: 1
-}
-
-.button {
-    border: none;
-    height: 45px;
-    background-color: red;
-    color: #fff;
-    width: 90px;
-    border-radius: 4px
-}
-
-@media (max-width:800px) {
-    .search-1 input {
-        border-right: none;
-        border-bottom: 1px solid #eee
-    }
-}
-
-
-.blockquote-custom {
-  position: relative;
-  font-size: 1.1rem;
-}
-
-.blockquote-custom-icon {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
+.helpdesk-page .helpdesk-container {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  position: absolute;
-  top: -25px;
-  left: 50px;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.helpdesk-page .help-card {
+  flex: 1 1 calc(30% - 20px);
+  box-sizing: border-box;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background-color: #ffffff;
+  padding: 20px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  min-height: 250px;
+  transition: transform 0.2s ease;
+}
+
+.helpdesk-page .help-card:hover {
+  transform: translateY(-4px);
+}
+
+@media (max-width: 992px) {
+  .helpdesk-page .help-card {
+    flex: 1 1 calc(45% - 20px);
+  }
+}
+
+@media (max-width: 576px) {
+  .helpdesk-page .help-card {
+    flex: 1 1 100%;
+  }
+}
+
+.helpdesk-page .search {
+  background-color: #dcfce7;
+  border: 1px solid #bbf7d0;
+  padding: 6px;
+  border-radius: 12px;
+  width: 100%;
+}
+
+.helpdesk-page .search-1 input {
+  height: 45px;
+  border: none;
+  border-radius: 8px;
+  width: 100%;
+  padding-left: 16px;
+  padding-right: 12px;
+  color: #1e293b;
+  background-color: #ffffff;
+}
+
+.helpdesk-page .search-1 input:focus {
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
+  outline: none;
+}
+
+.helpdesk-page .search-1 input::placeholder {
+  color: #64748b;
+  opacity: 1;
 }

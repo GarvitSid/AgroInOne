@@ -1,19 +1,38 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+const DEFAULT_TIMEOUT_MS = 25000;
+
 async function request(path, options = {}) {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, headers: customHeaders, ...fetchOptions } = options;
   const token = localStorage.getItem('token');
   const headers = {
     'Content-Type': 'application/json',
-    ...(options.headers || {}),
+    ...(customHeaders || {}),
   };
 
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...fetchOptions,
+      headers,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      const timeoutError = new Error('Request timed out. The server may be waking up—please retry shortly.');
+      timeoutError.code = 'TIMEOUT';
+      throw timeoutError;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   const contentType = response.headers.get('content-type') || '';
   const data = contentType.includes('application/json')
@@ -22,15 +41,12 @@ async function request(path, options = {}) {
 
   if (!response.ok) {
     if (response.status === 401) {
-      // Clear client storage
       localStorage.removeItem('token');
       localStorage.removeItem('user');
 
-      // Extract specific error details sent by backend (e.g. TOKEN_EXPIRED or INVALID_TOKEN)
       const reason = data?.error || 'Your session has expired. Please log in again.';
       const code = data?.code || 'UNAUTHORIZED';
 
-      // Dispatch event with detail payload
       window.dispatchEvent(new CustomEvent('auth:unauthorized', {
         detail: { reason, code }
       }));
@@ -50,7 +66,7 @@ export const authService = {
       method: 'POST',
       body: JSON.stringify({ name, email, phone, password }),
     }),
-  
+
   login: (email, password) =>
     request('/auth/login', {
       method: 'POST',
@@ -64,7 +80,7 @@ export const authService = {
 export const schemesService = {
   getByState: (state) =>
     request(`/schemes?state=${encodeURIComponent(state)}`),
-  
+
   getAll: () =>
     request('/schemes'),
 };

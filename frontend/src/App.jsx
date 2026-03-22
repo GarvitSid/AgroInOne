@@ -1,6 +1,7 @@
 import React from "react";
 import {
   BrowserRouter as Router,
+  Navigate,
   Route,
   Routes
 } from "react-router-dom";
@@ -8,7 +9,6 @@ import './App.css';
 import Home from "./routes/Home";
 import Schemes from "./routes/Schemes";
 import Helpdesk from "./routes/Helpdesk";
-import Predict from "./routes/Predict";
 import PredictCrop from "./routes/PredictCrop";
 import Profile from "./routes/Profile";
 import NotFound from "./routes/NotFound";
@@ -24,7 +24,7 @@ function App() {
             <Route exact path="/" element={<Home />} />
             <Route exact path="/schemes" element={<Schemes />} />
             <Route exact path="/helpdesk" element={<Helpdesk />} />
-            <Route exact path="/predict" element={<Predict />} />
+            <Route exact path="/predict" element={<Navigate to="/predict/crop" replace />} />
             <Route exact path="/predict/crop" element={<PredictCrop />} />
             <Route
               path="/profile"
