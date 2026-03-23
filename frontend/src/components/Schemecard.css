@@ -1,12 +1,16 @@
 .scheme-card {
   border: 1px solid #e2e8f0;
   border-radius: 1rem;
-  overflow: hidden;
   background: #fff;
 }
 
+.scheme-card .card-img-top {
+  border-top-left-radius: calc(1rem - 1px);
+  border-top-right-radius: calc(1rem - 1px);
+}
+
 .scheme-card-body {
-  min-height: 100%;
+  flex: 1 1 auto;
 }
 
 .scheme-preview {

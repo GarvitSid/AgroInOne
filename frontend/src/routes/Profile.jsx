@@ -74,7 +74,7 @@ export default function Profile() {
                     </p>
                   )}
                 </div>
-                <Button variant="outline-danger" onClick={handleLogout} className="px-4 py-2 rounded-3 fw-semibold">
+                <Button variant="outline-danger" onClick={handleLogout} className="px-4 py-2 rounded-3 fw-semibold text-nowrap flex-shrink-0">
                   Log Out
                 </Button>
               </div>
@@ -89,7 +89,7 @@ export default function Profile() {
                   <p className="small text-muted mb-3">
                     Two-stage agronomic pipeline: recommend top suitable crops from soil & climate, then forecast harvest yield.
                   </p>
-                  <Button as={Link} to="/predict/crop" variant="outline-success" size="sm" className="mt-auto rounded-pill fw-semibold">
+                  <Button as={Link} to="/predict/crop" variant="outline-success" size="sm" className="mt-auto rounded-pill fw-semibold text-nowrap">
                     Advisory & Yield &rarr;
                   </Button>
                 </Card>
@@ -100,7 +100,7 @@ export default function Profile() {
                   <p className="small text-muted mb-3">
                     Discover national and state subsidies, direct income support, and equipment programs.
                   </p>
-                  <Button as={Link} to="/schemes" variant="outline-success" size="sm" className="mt-auto rounded-pill fw-semibold">
+                  <Button as={Link} to="/schemes" variant="outline-success" size="sm" className="mt-auto rounded-pill fw-semibold text-nowrap">
                     Browse Schemes &rarr;
                   </Button>
                 </Card>
@@ -111,7 +111,7 @@ export default function Profile() {
                   <p className="small text-muted mb-3">
                     Search agricultural knowledge base articles, official helpline directories, and government contacts.
                   </p>
-                  <Button as={Link} to="/helpdesk" variant="outline-success" size="sm" className="mt-auto rounded-pill fw-semibold">
+                  <Button as={Link} to="/helpdesk" variant="outline-success" size="sm" className="mt-auto rounded-pill fw-semibold text-nowrap">
                     Go to Helpdesk &rarr;
                   </Button>
                 </Card>

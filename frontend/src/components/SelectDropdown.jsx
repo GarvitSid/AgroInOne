@@ -71,7 +71,11 @@ export default function SelectDropdown() {
 
     const seenNames = new Set();
     return ordered.filter((item) => {
-      const key = (item.Scheme_Name || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const key = (item.Scheme_Name || '')
+        .replace(/sinchayee/gi, 'sinchai')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
       if (!key || seenNames.has(key)) return false;
       seenNames.add(key);
       return true;
@@ -97,6 +101,8 @@ export default function SelectDropdown() {
               </Col>
               <Col md={5}>
                 <select
+                  id="schemeStateSelect"
+                  name="state"
                   onChange={handleChange}
                   className="form-select py-3 select-heading"
                   value={selectedState}

@@ -137,10 +137,12 @@ export function AuthModal({ show, onClose, onSuccess }) {
         <Tabs activeKey={tab} onSelect={handleTabSelect} className="mb-4 nav-fill custom-auth-tabs">
           <Tab eventKey="login" title="Login">
             <Form onSubmit={handleLogin}>
-              <Form.Group className="mb-3">
+              <Form.Group controlId="authLoginEmail" className="mb-3">
                 <Form.Label className="small fw-semibold text-secondary">Email Address</Form.Label>
                 <Form.Control
                   type="email"
+                  name="email"
+                  autoComplete="email"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   placeholder="name@example.com"
@@ -149,10 +151,12 @@ export function AuthModal({ show, onClose, onSuccess }) {
                   className="py-2"
                 />
               </Form.Group>
-              <Form.Group className="mb-4">
+              <Form.Group controlId="authLoginPassword" className="mb-4">
                 <Form.Label className="small fw-semibold text-secondary">Password</Form.Label>
                 <Form.Control
                   type="password"
+                  name="password"
+                  autoComplete="current-password"
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder="••••••••"
@@ -168,10 +172,12 @@ export function AuthModal({ show, onClose, onSuccess }) {
 
           <Tab eventKey="register" title="Create Account">
             <Form onSubmit={handleRegister}>
-              <Form.Group className="mb-2">
+              <Form.Group controlId="authRegisterName" className="mb-2">
                 <Form.Label className="small fw-semibold text-secondary">Full Name</Form.Label>
                 <Form.Control
                   type="text"
+                  name="name"
+                  autoComplete="name"
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
                   placeholder="Farmer Name"
@@ -179,10 +185,12 @@ export function AuthModal({ show, onClose, onSuccess }) {
                   className="py-2"
                 />
               </Form.Group>
-              <Form.Group className="mb-2">
+              <Form.Group controlId="authRegisterEmail" className="mb-2">
                 <Form.Label className="small fw-semibold text-secondary">Email Address</Form.Label>
                 <Form.Control
                   type="email"
+                  name="email"
+                  autoComplete="email"
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
                   placeholder="farmer@example.com"
@@ -190,10 +198,12 @@ export function AuthModal({ show, onClose, onSuccess }) {
                   className="py-2"
                 />
               </Form.Group>
-              <Form.Group className="mb-2">
+              <Form.Group controlId="authRegisterPhone" className="mb-2">
                 <Form.Label className="small fw-semibold text-secondary">Mobile Number (Optional)</Form.Label>
                 <Form.Control
                   type="tel"
+                  name="phone"
+                  autoComplete="tel"
                   value={regPhone}
                   onChange={(e) => setRegPhone(e.target.value)}
                   placeholder="10-digit mobile number"
@@ -201,10 +211,12 @@ export function AuthModal({ show, onClose, onSuccess }) {
                   className="py-2"
                 />
               </Form.Group>
-              <Form.Group className="mb-3">
+              <Form.Group controlId="authRegisterPassword" className="mb-3">
                 <Form.Label className="small fw-semibold text-secondary">Password</Form.Label>
                 <Form.Control
                   type="password"
+                  name="new-password"
+                  autoComplete="new-password"
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
                   placeholder="At least 8 characters with number/symbol"

@@ -8,7 +8,7 @@ export default function SchemeCard({ data }) {
   const eligibility = (data.Eligibility_Criteria || data.Eligibilty_criteria || '').trim();
 
   return (
-    <Card className="scheme-card h-100 overflow-hidden">
+    <Card className="scheme-card h-100">
       <Card.Img variant="top" src={data.Image || defaultScheme} alt={data.Scheme_Name || 'Scheme'} />
       <Card.Body className="scheme-card-body d-flex flex-column p-4">
         <div className="d-flex justify-content-between gap-3 align-items-start mb-3">

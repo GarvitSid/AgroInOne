@@ -61,11 +61,11 @@ function NavBar() {
                 <Nav.Link as={Link} to="/schemes">SCHEMES</Nav.Link>
                 <NavDropdown title="SERVICES" id="nav-services">
                   <NavDropdown.Item as={Link} to="/helpdesk">HELPDESK</NavDropdown.Item>
-                  <NavDropdown.Item as={Link} to="/predict">PREDICT</NavDropdown.Item>
+                  <NavDropdown.Item as={Link} to="/predict/crop">PREDICT</NavDropdown.Item>
                 </NavDropdown>
 
                 {user ? (
-                  <NavDropdown title={user.name || 'Account'} id="nav-login">
+                  <NavDropdown title={user.name || 'Account'} id="nav-login" align="end">
                     <NavDropdown.Item as={Link} to="/profile">
                       MY PROFILE
                     </NavDropdown.Item>
