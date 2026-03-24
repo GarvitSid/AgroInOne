@@ -64,6 +64,7 @@ export default function Predictcrop() {
   const [resultData, setResultData] = useState(null);
   const [legacyAns, setLegacyAns] = useState('');
   const [loading, setLoading] = useState(false);
+  const [slowLoading, setSlowLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [isManualOverride, setIsManualOverride] = useState(false);
 
@@ -179,7 +180,7 @@ export default function Predictcrop() {
     setIsManualOverride(false);
   };
 
-  const validate = () => {
+  const validate = (overrideChoice = cropOverride) => {
     const newErrors = {};
 
     // Logistics validation
@@ -199,7 +200,7 @@ export default function Predictcrop() {
     }
 
     // Determine if user is attempting two-stage agronomic prediction or manual crop override
-    if (!cropOverride) {
+    if (!overrideChoice) {
       if (nitrogen === '') newErrors.nitrogen = 'Nitrogen (N) is required';
       else if (isNaN(nitrogen) || Number(nitrogen) < 0) newErrors.nitrogen = 'N must be non-negative';
 
@@ -226,21 +227,20 @@ export default function Predictcrop() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = async (e) => {
-    if (e && e.preventDefault) {
-      e.preventDefault();
-    }
-
-    if (!validate()) {
+  const executePrediction = async (overrideChoice = cropOverride) => {
+    if (!validate(overrideChoice)) {
       toast.warn('Please resolve validation errors before submitting.');
       return;
     }
 
+    let slowTimer;
     try {
       setLoading(true);
+      setSlowLoading(false);
+      slowTimer = setTimeout(() => setSlowLoading(true), 4000);
       setResultData(null);
       setLegacyAns('');
-      const overrideSelected = Boolean(cropOverride);
+      const overrideSelected = Boolean(overrideChoice);
       setIsManualOverride(overrideSelected);
 
       const payload = {
@@ -252,7 +252,7 @@ export default function Predictcrop() {
       };
 
       if (overrideSelected) {
-        payload.selected_crop = cropOverride;
+        payload.selected_crop = overrideChoice;
       } else {
         // Add agronomic telemetry only in Auto two-stage mode
         if (nitrogen !== '' && phosphorus !== '' && potassium !== '' && ph !== '') {
@@ -298,8 +298,24 @@ export default function Predictcrop() {
       toast.error(errMsg);
       setLegacyAns(`Error: ${errMsg}`);
     } finally {
+      clearTimeout(slowTimer);
+      setSlowLoading(false);
       setLoading(false);
     }
+  };
+
+  const handleSubmit = (e) => {
+    if (e && e.preventDefault) {
+      e.preventDefault();
+    }
+    executePrediction(cropOverride);
+  };
+
+  const handleSelectOverrideCrop = (targetCrop) => {
+    if (!targetCrop) return;
+    setCropOverride(targetCrop);
+    setErrors((prev) => ({ ...prev, cropOverride: undefined }));
+    executePrediction(targetCrop);
   };
 
   const usedManualOverride = resultData?.mode ? resultData.mode === 'manual_override' : isManualOverride;
@@ -322,7 +338,7 @@ export default function Predictcrop() {
               Moving from a reactive calculator to an agronomic advisory platform. Enter your soil chemistry, weather conditions,
               and land logistics to classify the optimal crop and forecast expected harvest production.
             </p>
-            <div className="d-flex justify-content-center gap-2 mt-3">
+            <div className="d-flex flex-wrap justify-content-center gap-2 mt-3">
               <button type="button" className="quick-fill-btn" onClick={handleFillSample} disabled={optionsLoading}>
                 ⚡ Fill Sample Telemetry (Punjab Rice)
               </button>
@@ -475,7 +491,7 @@ export default function Predictcrop() {
                   )}
                 </div>
                 <div className="row g-3">
-                  <div className="col-md-3 form-group">
+                  <div className="col-sm-6 col-lg-3 form-group">
                     <label className="form-label" htmlFor="nitrogenInput">Nitrogen (N) *</label>
                     <div className="input-group">
                       <input
@@ -493,7 +509,7 @@ export default function Predictcrop() {
                     {errors.nitrogen && <div className="invalid-feedback d-block">{errors.nitrogen}</div>}
                   </div>
 
-                  <div className="col-md-3 form-group">
+                  <div className="col-sm-6 col-lg-3 form-group">
                     <label className="form-label" htmlFor="phosphorusInput">Phosphorus (P) *</label>
                     <div className="input-group">
                       <input
@@ -511,7 +527,7 @@ export default function Predictcrop() {
                     {errors.phosphorus && <div className="invalid-feedback d-block">{errors.phosphorus}</div>}
                   </div>
 
-                  <div className="col-md-3 form-group">
+                  <div className="col-sm-6 col-lg-3 form-group">
                     <label className="form-label" htmlFor="potassiumInput">Potassium (K) *</label>
                     <div className="input-group">
                       <input
@@ -529,7 +545,7 @@ export default function Predictcrop() {
                     {errors.potassium && <div className="invalid-feedback d-block">{errors.potassium}</div>}
                   </div>
 
-                  <div className="col-md-3 form-group">
+                  <div className="col-sm-6 col-lg-3 form-group">
                     <label className="form-label" htmlFor="phInput">Soil pH *</label>
                     <div className="input-group">
                       <input
@@ -634,6 +650,12 @@ export default function Predictcrop() {
                   '🚀 Run AI Crop Advisory & Yield Prediction'
                 )}
               </Button>
+
+              {slowLoading && (
+                <div className="alert alert-info mt-3 mb-0 py-2 px-3 small border-0 rounded-3">
+                  Waking up ML service — initial requests on free hosting may take 20–30 seconds.
+                </div>
+              )}
             </form>
 
             {/* STEP 5: Dual-Result Visual Cards */}
@@ -659,6 +681,17 @@ export default function Predictcrop() {
                   </div>
                 )}
 
+                {Array.isArray(resultData.telemetry_warnings) && resultData.telemetry_warnings.length > 0 && (
+                  <div className="degradation-banner">
+                    <strong>⚠️ Agronomic & Regional Notice:</strong>
+                    <ul className="mb-0 mt-1 ps-3">
+                      {resultData.telemetry_warnings.map((warn, idx) => (
+                        <li key={idx}>{warn}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 <div className="row g-4">
                   {/* CARD 1: Stage 1 Recommended Crop Classifier */}
                   <div className="col-lg-6">
@@ -668,11 +701,16 @@ export default function Predictcrop() {
                         <span>{cropEmoji}</span>
                         <span>{cropName}</span>
                       </div>
+                      {resultData.forecaster_crop && resultData.forecaster_crop !== cropName && (
+                        <div className="text-muted small mb-2">
+                          Stage 2 crop mapping: <strong>{resultData.forecaster_crop}</strong>
+                        </div>
+                      )}
 
                       {confidencePercent ? (
                         <>
                           <div className="d-flex justify-content-between align-items-center small text-muted">
-                            <span className="fw-semibold">Biochemical Suitability Match</span>
+                            <span className="fw-semibold">Regional & Biochemical Suitability</span>
                             <span className="fw-bold text-success">{confidencePercent}%</span>
                           </div>
                           <div className="confidence-bar-container">
@@ -682,8 +720,38 @@ export default function Predictcrop() {
                             />
                           </div>
                           <p className="text-muted small mb-0">
-                            Evaluated against 22 crop classes. Your soil chemistry (N:P:K ratio, pH {resultData.input_metrics?.ph ?? ph}) and ambient moisture provide peak vegetative & reproductive development conditions for {cropName}.
+                            Evaluated against Stage-2-supported crops feasible for {season || resultData.input_metrics?.season} in {state || resultData.input_metrics?.state} using soil chemistry (pH {resultData.input_metrics?.ph ?? ph}) and weather telemetry.
                           </p>
+                          <div className="mt-3 pt-2 border-top">
+                            <div className="small fw-semibold text-muted mb-2">Alternative Suitable Crops (Click to Forecast)</div>
+                            {Array.isArray(resultData.top_recommendations) && resultData.top_recommendations.length > 1 ? (
+                              <div className="d-flex flex-wrap gap-2">
+                                {resultData.top_recommendations.slice(1).map((rec) => {
+                                  const targetCrop = rec.forecaster_crop || rec.crop;
+                                  return (
+                                    <button
+                                      key={rec.crop}
+                                      type="button"
+                                      className="alt-crop-btn"
+                                      onClick={() => handleSelectOverrideCrop(targetCrop)}
+                                      disabled={loading}
+                                      title={`Switch to Manual Override for ${targetCrop}`}
+                                    >
+                                      <span>{CROP_EMOJIS[rec.crop] || '🌱'} {rec.crop}</span>
+                                      <span className="text-success fw-bold">{(rec.confidence * 100).toFixed(1)}%</span>
+                                      {rec.yield_tonnes_per_hectare !== undefined && (
+                                        <span className="text-muted">• {rec.yield_tonnes_per_hectare} t/ha</span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <div className="text-muted small">
+                                No additional Stage-1 candidates met the ≥ 1% regional suitability threshold.
+                              </div>
+                            )}
+                          </div>
                         </>
                       ) : (
                         <p className="text-muted small mb-0">
@@ -721,11 +789,60 @@ export default function Predictcrop() {
                       </div>
 
                       <p className="text-muted small mt-3 mb-0">
-                        Forecasted based on {season || resultData.input_metrics?.season} season dynamics in {district || resultData.input_metrics?.district}, {state || resultData.input_metrics?.state}.
+                        Forecasted based on {season || resultData.input_metrics?.season} season dynamics in {district || resultData.input_metrics?.district}, {state || resultData.input_metrics?.state}
+                        {resultData.year_clamped && resultData.model_year_used
+                          ? ` (historical baseline calibrated to ${resultData.model_year_used}).`
+                          : '.'}
                       </p>
+
+                      {resultData.forecast_support?.support_level === 'district_season' && (
+                        <div className="support-note mt-2">
+                          ✓ Backed by {resultData.forecast_support.district_season_rows} historical district records
+                          {resultData.forecast_support.historical_mean_yield !== null
+                            ? ` (avg ${resultData.forecast_support.historical_mean_yield} t/ha).`
+                            : '.'}
+                        </div>
+                      )}
+                      {resultData.forecast_support?.support_level === 'state_season' && (
+                        <div className="support-note mt-2">
+                          ℹ️ Calibrated from {resultData.forecast_support.state_season_rows} state-season records in {state || resultData.input_metrics?.state}.
+                        </div>
+                      )}
+                      {resultData.forecast_support?.support_level === 'state_only' && (
+                        <div className="support-warn mt-2">
+                          ⚠️ Off-season note: 0 historical records for {resultData.forecaster_crop || cropName} in {season || resultData.input_metrics?.season} in {state || resultData.input_metrics?.state}.
+                        </div>
+                      )}
+                      {resultData.forecast_support?.support_level === 'extrapolated' && (
+                        <div className="support-warn mt-2">
+                          ⚠️ Extrapolated estimate: 0 historical cultivation records for {resultData.forecaster_crop || cropName} in {state || resultData.input_metrics?.state}.
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
+
+                {Array.isArray(resultData.regional_top_historical) && resultData.regional_top_historical.length > 0 && (
+                  <div className="telemetry-summary-card">
+                    <div className="fw-semibold small text-muted text-uppercase mb-2" style={{ letterSpacing: '0.04em' }}>
+                      Top Historical Staples in {state || resultData.input_metrics?.state} ({season || resultData.input_metrics?.season}) — Click to Forecast
+                    </div>
+                    <div className="d-flex flex-wrap gap-2">
+                      {resultData.regional_top_historical.map((item) => (
+                        <button
+                          key={item.crop}
+                          type="button"
+                          className="alt-crop-btn"
+                          onClick={() => handleSelectOverrideCrop(item.crop)}
+                          disabled={loading}
+                        >
+                          <span>{CROP_EMOJIS[item.crop] || '🌾'} {item.crop}</span>
+                          <span className="text-muted">avg {item.mean_yield} t/ha</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* CARD 3: Telemetry Breakdown Matrix */}
                 <div className="telemetry-summary-card">
