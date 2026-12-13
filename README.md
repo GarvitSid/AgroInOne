@@ -4,9 +4,9 @@
 
 ## [Live Deployment](https://agroinone-main.onrender.com/)
 
-[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)]
-[![Tests](https://img.shields.io/badge/tests-32%20passed%20%2F%200%20failed-brightgreen.svg)]
-[![Architecture](https://img.shields.io/badge/ML%20Pipeline-Two--Stage%20Chained%20AI-orange.svg)]
+![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)
+![Tests](https://img.shields.io/badge/tests-32%20passed%20%2F%200%20failed-brightgreen.svg)
+![Architecture](https://img.shields.io/badge/ML%20Pipeline-Two--Stage%20Chained%20AI-orange.svg)
 ![Node.js](https://img.shields.io/badge/Node.js-Express%20v4.21-339933?logo=node.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Build-Vite%205.4-646CFF?logo=vite&logoColor=white)
@@ -21,7 +21,8 @@
 
 - [About the Project](#about-the-project)
 - [Key Features](#key-features)
-  - [Two-Stage Proactive Agricultural Advisory](#-two-stage-proactive-agricultural-advisory-new-in-v030)
+  - [Two-Stage Proactive Agricultural Advisory](#-two-stage-proactive-agricultural-advisory)
+  - [ML Parameters & Model Validation](#-ml-parameters--model-validation)
   - [Government Schemes Directory](#-government-schemes-directory)
   - [Farmer Support Helpdesk](#-farmer-support-helpdesk)
   - [Authentication & Account Security](#-authentication--account-security)
@@ -62,24 +63,22 @@ In **`v0.3.0`**, AgroInOne moves to a **proactive agricultural advisory system**
 
 ## Key Features
 
-### 🌾 Two-Stage Proactive Agricultural Advisory (New in v0.3.0)
-- **11-Parameter Telemetry Pipeline**:
-  - **Soil Chemistry**: Available Nitrogen ($N$, $0-140$ kg/ha), Phosphorus ($P$, $5-145$ kg/ha), Potassium ($K$, $5-205$ kg/ha), and Soil pH ($0.0-14.0$).
-  - **Climate & Weather**: Ambient Temperature ($^\circ\text{C}$), Relative Atmospheric Humidity ($0-100\%$), and Seasonal Precipitation ($\text{mm}$).
-  - **Farm Logistics**: State, District, Agricultural Season (Kharif, Rabi, Whole Year, Summer), Crop Year, and Farm Land Area ($\text{ha}$).
-- **Stage 1 Classifier (Model 1)**: Trained `RandomForestClassifier` on 2,200 soil-crop samples achieving **99.55% test accuracy** across 22 major crop classes.
-- **Canonical Vocabulary Translation Bridge**: Automated translation dictionary (`CROP_CANONICAL_MAPPING`) harmonizing colloquial crop labels (`Chickpea`, `Cotton`, `Watermelon`) with historical production records (`Gram`, `Cotton(Lint)`, `Water Melon`).
-- **Stage 2 Harvest Forecaster (Model 2)**: `RandomForestRegressor` estimating regional productivity ($t/ha$) and scaling total production based on acreage.
-- **Dual Visual Results UI**:
-  - **Card 1**: Optimal Crop Title with contextual emoji (🌾, 🫘, ☁️, 🌽), animated **Biochemical Suitability Match** meter, and soil rationale breakdown.
-  - **Card 2**: Estimated Yield ($t/ha$) and Total Projected Production ($t$).
-  - **Card 3**: Comprehensive Telemetry Audit Record chips matrix.
-- **Form Ergonomics & Accessibility**:
-  - Full semantic `<form onSubmit>` with **Enter-key keyboard accessibility**.
-  - **`⚡ Fill Sample Telemetry (Punjab Rice)`** instant one-click demo loader.
-  - Real-time client-side and server-side biological boundary validation ($0 \le \text{pH} \le 14$, $N, P, K \ge 0$, humidity $0-100\%$, $\text{area} > 0$).
-  - **Graceful Degradation Banner**: Displays transparent feedback if a farmer manually overrides the crop selection.
-  - Native **`🖨️ Print / Save Advisory Report`** export.
+### 🌾 Two-Stage Proactive Agricultural Advisory
+- **11-Parameter Input Pipeline**:
+  - **Soil Chemistry**: Available Nitrogen ($N$, $0\text{--}140$ kg/ha), Phosphorus ($P$, $5\text{--}145$ kg/ha), Potassium ($K$, $5\text{--}205$ kg/ha), Soil pH ($0.0\text{--}14.0$).
+  - **Climate & Weather**: Ambient Temperature ($^\circ\text{C}$), Relative Humidity ($0\text{--}100\%$), Seasonal Rainfall ($\text{mm}$).
+  - **Farm Logistics**: State (`33`), State-filtered District (`652` state-district pairs), Season (`6`), Crop Year (`1997–2015` clamped), Area ($\text{ha} > 0$).
+- **Stage 1 Calibrated Classifier + Regional Bridge**: `CalibratedClassifierCV(RandomForestClassifier)` blended with Gaussian RBF affinity filters out Stage-2-unsupported crops (`Apple`, `Watermelon`, `Muskmelon`), constrains recommendations by `(State, Season)` historical feasibility, suppresses `< 1%` tie noise, and flags out-of-distribution (OOD) telemetry.
+- **Stage 2 Direct Yield Forecaster**: `TargetEncoder` + `TransformedTargetRegressor(HistGradientBoostingRegressor, log1p/expm1)` forecasts area-invariant yield ($\text{t/ha}$) and scales `Yield × Area`, batch-scoring top `≤ 3` alternatives and tagging provenance (`district_season`, `state_season`, `state_only`, `extrapolated`).
+- **Interactive Advisory UI**: One-click `⚡ Fill Sample Telemetry (Punjab Rice)`, clickable yield-backed alternative pills, clickable `Top Historical Staples` shortcuts (surfacing `Wheat`, `Rapeseed &Mustard`, etc. absent from Stage 1), OOD/support banners, Manual Override precedence, and print export.
+
+### 🧪 ML Parameters & Model Validation
+
+| Component | Configuration & Hyperparameters | Data / Bounds | Verified Metrics |
+|---|---|---|---|
+| **Stage 1 (`crop_recommender_v1.joblib`)** | `CalibratedClassifierCV` (`method='sigmoid'`, `cv=5`, `5` folds × `100` trees) over `RandomForestClassifier(n_estimators=100, max_depth=16, min_samples_split=2, min_samples_leaf=1, max_features='sqrt', criterion='gini', random_state=42)` | `Crop_recommendation.csv` (`2,200` rows, `22` classes; `N 0–140`, `P 5–145`, `K 5–205`, `T 8.8–43.7°C`, `H 14.3–100%`, `pH 3.5–9.9`, `Rain 20.2–298.6 mm`) | **Calibrated Test Acc:** `99.32%`<br>**Base 5-Fold CV:** `99.50% (±0.27%)`<br>**Full Sanity Log-Loss:** `0.0552` |
+| **Hybrid Scoring & OOD Rules (`app.py`)** | `score = 0.75 * RF_proba + 0.25 * norm(exp(-0.5 * z_rms² / 9.0))`; runner-up cutoff `>= 1%` (`k <= 3`); `(State, Season)` → `state_fallback` → `global_fallback` | Strict `HTTP 400` bounds (`N/P/K/Rain >= 0`, `pH 0–14`, `H 0–100`, `Area > 0`); OOD alert when `z_rms > 3.5` or inputs exceed bounds (`+10/-5` nutrients/rain, `+2/-1` climate) | **22/22** raw centroids pass; **19/19** supported + **3/3** filtered cleanly via `/predict/recommend` |
+| **Stage 2 (`crop_model_v1.joblib`)** | `ColumnTransformer(TargetEncoder(cv=5 KFold, smooth='auto') + Year)` → `TransformedTargetRegressor(HistGradientBoostingRegressor(max_iter=200, max_depth=10, learning_rate=0.08, max_leaf_nodes=31, min_samples_leaf=20, max_bins=255, random_state=42), log1p/expm1)` | `crop_data.csv` (`235,563` rows, `1997–2015`, `33` states, `646` districts, `100` crops, `6` seasons); Coconut nuts (`×0.00125`), Jute bales (`×0.18` where `Yield > 4.0`), `Paddy→Rice`, `Lentil→Masoor` | **80/20 Test R²:** `0.8833`<br>**Test MAE:** `1.213 t/ha`<br>**Test RMSE:** `4.147 t/ha`<br>**Binary:** `736.0 KB` |
 
 ### 📜 Government Schemes Directory
 - Filterable repository of state-specific and national agricultural subsidy schemes.
@@ -121,21 +120,21 @@ flowchart TD
     subgraph MLService["Flask ML Microservice (:5001)"]
         Validator["Biochemical & Physical Input Validator\n(0 <= pH <= 14, N,P,K >= 0, Humidity 0-100%, Area > 0)"]
         
-        subgraph Stage1["Stage 1: Agronomic Recommender"]
-            Model1["RandomForestClassifier\n(crop_recommender_v1.joblib)\nAccuracy: 99.55%"]
-            M1Output["Optimal Crop Class + Match Confidence %"]
+        subgraph Stage1["Stage 1: Calibrated Recommender + OOD"]
+            Model1["CalibratedClassifierCV (RandomForest)\nTest: 99.32% | Base CV: 99.50%"]
+            M1Output["Suitability Score + Gaussian Affinity (z_rms)"]
         end
 
-        subgraph Bridge["Canonical Vocabulary Translation Bridge"]
-            CanonMap["CROP_CANONICAL_MAPPING\ne.g., Chickpea -> Gram, Cotton -> Cotton(Lint)"]
+        subgraph Bridge["Canonical & Regional Filter Bridge"]
+            CanonMap["Drop 0-row classes (Apple/Melons)\nFilter (State, Season) + Suppress < 1%"]
         end
 
-        subgraph Stage2["Stage 2: Harvest Forecaster"]
-            Model2["RandomForestRegressor\n(crop_model_v1.joblib)"]
-            M2Output["Predicted Yield (t/ha) & Total Production (Tonnes)"]
+        subgraph Stage2["Stage 2: Harvest Yield Forecaster"]
+            Model2["TargetEncoder + HistGradientBoostingRegressor\nTest R²: 0.8833 | MAE: 1.213 t/ha (log1p/expm1)"]
+            M2Output["Batched Yield (t/ha) × Area + Support Provenance"]
         end
 
-        DualPayload["Dual-Advisory JSON Contract\n{ recommended_crop, confidence, yield_tonnes_per_hectare, production_tonnes, input_metrics }"]
+        DualPayload["Dual-Advisory JSON Contract\n{ mode, recommended_crop, forecaster_crop, confidence, top_recommendations, forecast_support, regional_top_historical, telemetry_warnings }"]
     end
 
     UI -->|11-Parameter Telemetry| ProxyCrop
@@ -161,33 +160,34 @@ AgroInOne/
 │   ├── auth.js                  # JWT issuance, registration, bcrypt login, auth middleware
 │   ├── db.js                    # Supabase client, schemes/helpdesk table seeders
 │   ├── index.js                 # Express API server, reverse proxies, static SPA fallback
-│   ├── test_suite.js            # Automated Baseline Integration Test Suite (26 tests)
-│   ├── package.json             # Express dependencies (v0.4.0)
-│   └── data/                    # JSON data snapshots (govt_schemes.json, helpdesk_data.json, vocabularies)
+│   ├── test_suite.js            # Automated Integration Test Suite (27 tests + DB user cleanup)
+│   ├── unit_tests.js            # Offline node:test Unit & Security Suite (5 mocked tests)
+│   ├── package.json             # Express dependencies (v0.6.0)
+│   └── data/                    # JSON data snapshots (govt_schemes.json, helpdesk_data.json, 100 crops, districts_by_state)
 │
 ├── frontend/
-│   ├── package.json             # React 18 & Vite configuration (v0.4.0)
+│   ├── package.json             # React 18 & Vite configuration (v0.6.0)
 │   ├── vite.config.js           # Vite build config
 │   └── src/
-│       ├── api/                 # API clients (predictcrop, schemes, helpdesk)
+│       ├── api/                 # API clients (axiosConfig timeout wrapper, predictcrop)
 │       ├── components/
-│       │   ├── predict/         # Predictcrop.jsx (3-part form + dual cards), pred.css
-│       │   ├── Navbar.jsx       # App navigation header
-│       │   ├── Schemes.jsx      # Government schemes browser
+│       │   ├── predict/         # Predictcrop.jsx (3-part form + yield alternatives + staples), pred.css
+│       │   ├── Navbar.jsx       # App navigation header (z-index 1030)
+│       │   ├── SelectDropdown.jsx # Deduplicated Government Schemes browser
 │       │   └── Helpdesk.jsx     # Farmer support directory
-│       ├── routes/              # Page routes (Home, Schemes, Helpdesk, Predict, Profile)
-│       └── App.jsx              # Client-side router definitions
+│       ├── routes/              # Page routes (Home, Schemes, Helpdesk, PredictCrop, Profile, NotFound)
+│       └── App.jsx              # Client-side router + /predict redirect
 │
 ├── ml-server/
-│   ├── app.py                   # Flask server: 2-stage chained pipeline, /predict/crop, /predict/recommend
-│   ├── clean_data.py            # Cleans Kaggle dataset -> crop_data.csv + generates dropdown vocabularies
-│   ├── train_crop_recommender.py # Trains Stage 1 RandomForestClassifier (99.55% accuracy)
-│   ├── train_crop_model.py      # Trains Stage 2 RandomForestRegressor (historical yield forecaster)
+│   ├── app.py                   # Flask server: calibrated Stage 1 -> priors filter -> batched Stage 2
+│   ├── clean_data.py            # Cleans Kaggle dataset (Coconut/Jute units, 100 crops) + districts_by_state
+│   ├── train_crop_recommender.py # Trains Calibrated RF Stage 1 (99.32% test / 99.50% CV) + OOD stats
+│   ├── train_crop_model.py      # Trains HistGBR Yield Forecaster (R² 0.8833) + co-occurrence priors
 │   ├── Crop_recommendation.csv  # 2,200 agronomic soil/climate samples (22 crops)
-│   ├── crop_data.csv            # Cleaned Indian agricultural district production records (124 crops)
-│   ├── models/                  # Serialized .joblib model binaries and label encoders
-│   ├── requirements.txt         # Python dependencies (scikit-learn, pandas, flask, joblib)
-│   └── Dockerfile               # Production WSGI gunicorn container definition
+│   ├── crop_data.csv            # Cleaned Indian agricultural production records (235,563 rows, 100 crops)
+│   ├── models/                  # Serialized .joblib models & metadata binaries
+│   ├── requirements.txt         # Pinned Python dependencies (scikit-learn==1.9.1, numpy==2.5.3, pandas==3.0.6)
+│   └── Dockerfile               # Production Python 3.12 WSGI gunicorn container definition
 │
 ├── docs/
 │   ├── crop-ml.md               # Technical ML architecture & two-stage pipeline specification
@@ -204,8 +204,8 @@ AgroInOne/
 ## Getting Started
 
 ### Prerequisites
-- **Node.js** v18+ and npm
-- **Python** 3.10+ and pip
+- **Node.js** v20+ and npm
+- **Python** 3.12+ and pip (`numpy==2.5.3` requires Python `>= 3.12`)
 - **Git**
 - A [Supabase](https://supabase.com) PostgreSQL project with `users`, `schemes`, and `helpdesk` tables.
 
@@ -270,13 +270,13 @@ cd ml-server
 # Activate virtual environment
 source .venv/bin/activate    # or .\.venv\Scripts\activate on Windows
 
-# 1. Clean dataset and generate vocabularies (state.json, district.json, crop.json, season.json)
+# 1. Clean dataset and generate vocabularies (state, district, districts_by_state, 100 crops, season)
 python clean_data.py
 
-# 2. Train Stage 1 Agronomic Recommender (Model 1 Classifier: 99.55% test accuracy)
+# 2. Train Stage 1 Calibrated Recommender (99.32% test / 99.50% CV) + OOD profiles
 python train_crop_recommender.py
 
-# 3. Train Stage 2 Harvest Forecaster (Model 2 Regressor)
+# 3. Train Stage 2 Yield Forecaster (HistGBR: R² 0.8833, MAE 1.213 t/ha) + priors
 python train_crop_model.py
 ```
 
@@ -323,57 +323,21 @@ Visit **`http://localhost:5000`** (or `http://localhost:5173`).
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/predict/crop` | Primary two-stage pipeline: Model 1 Classifier $\longrightarrow$ Canonical Mapping Bridge $\longrightarrow$ Model 2 Regressor. Returns `{ recommended_crop, confidence, yield_tonnes_per_hectare, production_tonnes, input_metrics }`. Supports legacy single-stage fallback. |
-| `POST` | `/predict/recommend` | Standalone agronomic classifier returning recommended crop and confidence score from soil & weather telemetry. |
+| `POST` | `/predict/crop` | Two-stage chained pipeline + `manual_override` mode returning `{ mode, recommended_crop, forecaster_crop, confidence, top_recommendations, yield_tonnes_per_hectare, production_tonnes, forecast_support, regional_top_historical, telemetry_warnings, model_year_used, year_clamped }`. |
+| `POST` | `/predict/recommend` | Calibrated Stage 1 classifier + OOD check returning top `<= 3` Stage-2-compatible crop suggestions (optionally filtered by `selected_state` / `selected_season`). |
 | `GET` | `/health` | Microservice liveness and health endpoint. |
 
 ---
 
 ## Automated Testing
 
-AgroInOne includes a comprehensive integration test suite verifying the API gateway, ML microservice, biological boundary assertions, and authentication workflows.
+AgroInOne uses a layered verification strategy across offline security tests, full-stack integration assertions, and ML model checks:
 
-Run the test suite:
-```bash
-cd backend
-npm test
-```
-
-### Test Suite Results (`26/26 Passing`)
-```
-🧪 Starting AgroInOne Baseline Automated Test Suite...
-
-  ✅ PASS: Express API health check responds with 200 OK
-  ✅ PASS: Flask ML health check responds with 200 OK
-  ✅ PASS: GET /api/schemes returns non-empty list of schemes
-  ✅ PASS: GET /api/schemes?state=punjab includes both Punjab and All India schemes
-  ✅ PASS: GET /api/helpdesk returns helpdesk articles with contacts
-  ✅ PASS: GET /api/predict/options returns vocabulary arrays
-  ✅ PASS: POST /api/predict/crop with 11-parameter payload executes two-stage pipeline and returns dual advisory
-  ✅ PASS: POST /api/predict/recommend returns crop recommendation with confidence
-  ✅ PASS: POST /api/predict/crop with out-of-bounds pH rejects with 400 Bad Request
-  ✅ PASS: POST /api/predict/crop with negative nutrients rejects with 400 Bad Request
-  ✅ PASS: POST /api/predict/crop with legacy payload (no soil) calculates yield for backward compatibility
-  ✅ PASS: POST /api/predict/crop with unknown crop rejects with 400 Bad Request
-  ✅ PASS: POST /api/predict/crop with non-positive area rejects with 400 Bad Request
-  ✅ PASS: POST /api/auth/register creates new account and returns JWT
-  ✅ PASS: POST /api/auth/register with invalid email rejects with 400 Bad Request
-  ✅ PASS: POST /api/auth/register with short password (<8 chars) rejects with 400 Bad Request
-  ✅ PASS: POST /api/auth/register with no number/special char password rejects with 400 Bad Request
-  ✅ PASS: POST /api/auth/register with duplicate email returns sanitized 409 Conflict
-  ✅ PASS: POST /api/auth/login with wrong password rejects with 401 Unauthorized
-  ✅ PASS: POST /api/auth/login with non-existent email rejects with 401 Unauthorized
-  ✅ PASS: POST /api/auth/login with valid credentials succeeds and returns JWT
-  ✅ PASS: GET /api/auth/profile with valid token returns fresh user profile without password
-  ✅ PASS: GET /api/auth/profile without token rejects with 401 Unauthorized
-  ✅ PASS: GET /api/auth/profile with malformed header (no Bearer prefix) rejects with 401 Unauthorized
-  ✅ PASS: GET /api/auth/profile with corrupted token rejects with 401 and INVALID_TOKEN code
-  ✅ PASS: GET /api/auth/profile with expired token rejects with 401 and TOKEN_EXPIRED code
-
-========================================
-📊 Test Results: 26 passed, 0 failed (26 total)
-========================================
-```
+| Layer | Command | Coverage & Verified Results |
+|---|---|---|
+| **Offline Gateway & Security Tests** | `cd backend && npm run test:unit` | **5/5 passing** (`node:test`, secretless): `helmet` headers, `?state=` PostgREST filter sanitization, `/api/predict/options`, `504` ML timeout, `/api/me` DB parity, `TOKEN_EXPIRED`, and `429` rate limits. |
+| **Live Full-Stack Integration Suite** | `cd backend && npm test` | **27 assertions** covering `/health`, Schemes (`Eligibility_Criteria`, `?state=` filter), Helpdesk, `districts_by_state`, Crop ML validations (`400` rejections, two-stage, manual override precedence), Auth (`400/401/409/JWT`), and synthetic test-user cleanup. |
+| **ML Parameters & Scenario Suite** | `python -W error::UserWarning` (`verify_ml.py` / `test_all_ml.py`) | **Zero warnings**: `12/12` HTTP `400` boundary checks, `22/22` raw Stage-1 centroids (`19/19` supported + `3/3` filtered cleanly), `1/10/100 ha` yield invariance (`3.57 t/ha`), year clamping (`1990→1997`, `2026→2015`), and `19` cross-region / weather / soil scenarios verified. |
 
 ---
 
@@ -413,7 +377,7 @@ docker-compose logs -f
 ### Architecture in Docker
 1. **Frontend (`:3000`)**: Multi-stage production build (`node:18-alpine` builder $\rightarrow$ `nginx:alpine`). Nginx serves optimized SPA assets with client-side routing fallback (`try_files $uri $uri/ /index.html;`) and reverse-proxies `/api/` calls directly to the backend container without CORS issues.
 2. **Backend Gateway (`:5000`)**: Lightweight `node:18-alpine` container running Express. Automatically ingests Supabase credentials from `./backend/.env`, runs cryptographic JWT authentication, and reverse-proxies ML prediction requests.
-3. **ML Microservice (`:5001`)**: Hardened `python:3.10-slim` container running `gunicorn` (multi-threaded production WSGI) under an unprivileged user (`appuser`). Pre-loads scikit-learn models (crop recommender and yield forecaster) for zero-latency inference.
+3. **ML Microservice (`:5001`)**: Hardened `python:3.12-slim` container running `gunicorn` (multi-threaded production WSGI) under an unprivileged user (`appuser`). Pre-loads calibrated Stage-1 and HistGBR Stage-2 models for zero-latency inference.
 
 ### Standalone Container Builds
 Each microservice can also be built and run independently:
@@ -441,11 +405,14 @@ docker run -p 5001:5001 agroinone-ml
 
 For in-depth architecture, code walk-throughs, and execution audit records, explore our technical documentation:
 
-- [docs/crop-ml.md](file:///c:/My%20Codes/Antigravity/AgroInOne/docs/crop-ml.md) — Two-Stage Machine Learning Pipeline, canonical dictionary mapping, and model metrics.
-- [docs/progress-tracker.md](file:///c:/My%20Codes/Antigravity/AgroInOne/docs/progress-tracker.md) — Living execution record with before/after comparison tables across all release milestones.
-- [docs/architecture.md](file:///c:/My%20Codes/Antigravity/AgroInOne/docs/architecture.md) — Comprehensive three-tier system architecture and data models.
-- [docs/api.md](file:///c:/My%20Codes/Antigravity/AgroInOne/docs/api.md) — Complete REST API contract and JSON schemas.
-- [docs/auth.md](file:///c:/My%20Codes/Antigravity/AgroInOne/docs/auth.md) — Authentication flow, JWT lifecycle, and cryptographic hashing.
+- [docs/crop-ml.md](docs/crop-ml.md) — Two-Stage Machine Learning Pipeline, canonical dictionary mapping, and model metrics.
+- [docs/progress-tracker.md](docs/progress-tracker.md) — Living execution record with before/after comparison tables across all release milestones.
+- [docs/architecture.md](docs/architecture.md) — Comprehensive system architecture and data models.
+- [docs/api.md](docs/api.md) — Complete REST API contract and JSON schemas.
+- [docs/auth.md](docs/auth.md) — Authentication flow, JWT lifecycle, and cryptographic hashing.
+- [docs/bug-investigation.md](docs/bug-investigation.md) — Bug investigation ledger across backend, ML, and UI.
+
+*(Note: `docs/` is ignored in `.gitignore` locally unless tracked selectively.)*
 
 ---
 
@@ -454,7 +421,7 @@ For in-depth architecture, code walk-throughs, and execution audit records, expl
 1. Fork the project repository.
 2. Create a feature branch (`git checkout -b feat/your-feature-name`).
 3. Commit changes with conventional commits (`git commit -m 'feat: description'`).
-4. Ensure all 26 automated integration tests pass (`npm test` in `backend/`).
+4. Ensure offline unit tests pass (`npm run test:unit` in `backend/`) and integration tests pass (`npm test` when connected to Supabase/ML).
 5. Push branch (`git push origin feat/your-feature-name`).
 6. Open a Pull Request.
 
